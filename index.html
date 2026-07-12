@@ -1,0 +1,2579 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>声控火柴人</title>
+  <style>
+    :root {
+      --paper: #DDDED2;
+      --paper-2: #E2E3D7;
+      --ink: #161616;
+      --ink-2: #1A1A1A;
+      --white: #F7F7F1;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      min-height: 100dvh;
+      margin: 0;
+      overflow: hidden;
+      background: #0d0d0d;
+      color: var(--ink);
+      font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", Arial, sans-serif;
+    }
+
+    body {
+      display: grid;
+      place-items: center;
+    }
+
+    #stageWrap {
+      position: relative;
+      width: min(100vw, calc(100dvh * 16 / 9));
+      height: min(calc(100vw * 9 / 16), 100dvh);
+      overflow: hidden;
+      background: var(--paper);
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.45);
+      user-select: none;
+      touch-action: manipulation;
+    }
+
+    canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      background: var(--paper);
+    }
+
+    #overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: clamp(16px, 4vw, 44px);
+      pointer-events: none;
+    }
+
+    .screen {
+      pointer-events: auto;
+      width: min(760px, 92%);
+      text-align: center;
+      color: var(--ink);
+    }
+
+    .screen.home-screen {
+      width: min(660px, 88%);
+      padding: clamp(16px, 3vw, 30px) clamp(14px, 3vw, 28px);
+      background: rgba(226, 227, 215, 0.9);
+    }
+
+    .screen.compact {
+      width: min(520px, 88%);
+      padding: 28px 26px;
+      background: rgba(226, 227, 215, 0.92);
+      border: 5px solid var(--ink);
+      box-shadow: 10px 10px 0 rgba(22, 22, 22, 0.16);
+    }
+
+    .screen.menu-screen {
+      width: min(690px, 92%);
+      max-height: 88%;
+      overflow: auto;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(42px, 8vw, 86px);
+      line-height: 1;
+      font-weight: 1000;
+      letter-spacing: 0;
+    }
+
+    .home-screen h1 {
+      font-size: clamp(34px, 6.4vw, 70px);
+      line-height: 1.12;
+      text-wrap: balance;
+      overflow-wrap: anywhere;
+    }
+
+    .home-screen p {
+      margin: 8px auto 12px;
+      max-width: 28em;
+    }
+
+    h2 {
+      margin: 0 0 18px;
+      font-size: clamp(30px, 5.5vw, 58px);
+      line-height: 1.05;
+      font-weight: 1000;
+      letter-spacing: 0;
+    }
+
+    p {
+      margin: 8px 0 18px;
+      font-size: clamp(15px, 2.3vw, 22px);
+      font-weight: 800;
+      line-height: 1.5;
+    }
+
+    .buttons {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 24px;
+    }
+
+    .levelGrid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .levelGrid button {
+      min-height: 54px;
+      padding: 8px 6px;
+      font-size: clamp(13px, 1.8vw, 16px);
+      line-height: 1.15;
+    }
+
+    .levelGrid button.is-current {
+      background: transparent;
+      color: var(--ink);
+    }
+
+    button {
+      min-height: 44px;
+      padding: 12px 20px;
+      border: 4px solid var(--ink);
+      border-radius: 0;
+      background: var(--ink);
+      color: var(--white);
+      font-size: 18px;
+      font-weight: 1000;
+      line-height: 1;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    button.secondary {
+      background: transparent;
+      color: var(--ink);
+    }
+
+    button:active {
+      transform: translate(2px, 2px);
+    }
+
+    button:focus-visible,
+    input[type="range"]:focus-visible {
+      outline: 4px solid var(--white);
+      outline-offset: 4px;
+      box-shadow: 0 0 0 7px rgba(22, 22, 22, 0.58);
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    #topButtons {
+      position: absolute;
+      top: clamp(8px, 1.7vw, 18px);
+      right: clamp(8px, 1.7vw, 18px);
+      z-index: 5;
+      display: none;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    #topButtons button {
+      min-height: 34px;
+      padding: 8px 11px;
+      border-width: 3px;
+      font-size: clamp(12px, 1.5vw, 15px);
+    }
+
+    .meter {
+      width: min(560px, 100%);
+      height: 28px;
+      margin: 20px auto 8px;
+      border: 4px solid var(--ink);
+      background: transparent;
+      overflow: hidden;
+    }
+
+    .meter > div {
+      height: 100%;
+      width: 0%;
+      background: var(--ink);
+      transition: width 80ms linear;
+    }
+
+    .statusLine {
+      min-height: 34px;
+      font-size: clamp(20px, 3vw, 32px);
+      font-weight: 1000;
+    }
+
+    .sliderRow {
+      display: grid;
+      grid-template-columns: auto minmax(160px, 1fr) auto;
+      align-items: center;
+      gap: 12px;
+      width: min(560px, 100%);
+      margin: 18px auto 0;
+      font-weight: 1000;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--ink);
+    }
+
+    #toast {
+      position: absolute;
+      left: 50%;
+      bottom: 92px;
+      z-index: 6;
+      display: none;
+      max-width: 86%;
+      transform: translateX(-50%);
+      padding: 10px 14px;
+      background: var(--ink);
+      color: var(--white);
+      font-size: 15px;
+      font-weight: 900;
+      text-align: center;
+    }
+
+    #portraitHint {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: none;
+      place-items: center;
+      padding: 28px;
+      background: var(--paper);
+      color: var(--ink);
+      text-align: center;
+      font-size: 28px;
+      font-weight: 1000;
+      line-height: 1.35;
+    }
+
+    .small {
+      font-size: clamp(12px, 1.7vw, 16px);
+      opacity: 0.82;
+    }
+
+    #mobileControls {
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      top: 50%;
+      bottom: auto;
+      transform: translateY(-50%);
+      z-index: 8;
+      display: none;
+      justify-content: space-between;
+      gap: 12px;
+      pointer-events: none;
+    }
+
+    #mobileControls.is-visible {
+      display: flex;
+    }
+
+    #mobileControls button {
+      pointer-events: auto;
+      width: min(24vw, 98px);
+      min-height: 50px;
+      padding: 10px 12px;
+      border-radius: 999px;
+      border-width: 3px;
+      background: rgba(22, 22, 22, 0.92);
+      color: var(--white);
+      box-shadow: 0 6px 0 rgba(0, 0, 0, 0.18);
+    }
+
+    @media (max-width: 680px) {
+      button {
+        width: 100%;
+      }
+
+      #topButtons button {
+        width: auto;
+      }
+
+      .buttons {
+        gap: 8px;
+      }
+
+      #topButtons {
+        top: 6px;
+        right: 6px;
+      }
+
+      .levelGrid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+      }
+
+      .levelGrid button {
+        min-height: 46px;
+      }
+
+      #toast {
+        bottom: 76px;
+        font-size: 13px;
+      }
+    }
+
+    @media (orientation: portrait) and (max-width: 680px) {
+      #portraitHint {
+        display: grid;
+      }
+    }
+
+    @media (max-height: 520px) and (orientation: landscape) {
+      #topButtons button {
+        min-height: 28px;
+        padding: 6px 9px;
+      }
+
+      #mobileControls {
+        top: 48%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main id="stageWrap" aria-label="声控火柴人游戏区域">
+    <canvas id="gameCanvas" width="1280" height="720" role="img" aria-label="声控火柴人游戏画面">
+      当前浏览器不支持 Canvas，无法运行声控火柴人。
+    </canvas>
+
+    <div id="topButtons" aria-label="游戏按钮">
+      <button id="restartBtn" type="button">重开</button>
+      <button id="menuBtn" type="button" class="secondary">菜单</button>
+    </div>
+
+    <div id="mobileControls" aria-label="手机键盘模式控制">
+      <button id="touchWalkBtn" type="button" aria-label="向右走" title="向右走">→</button>
+      <button id="touchJumpBtn" type="button" aria-label="跳跃" title="跳跃">↑</button>
+    </div>
+
+    <div id="overlay" aria-live="polite"></div>
+    <div id="toast" role="status"></div>
+    <div id="srStatus" class="sr-only" role="status" aria-live="polite"></div>
+  </main>
+  <div id="portraitHint" role="status">请横屏游玩</div>
+
+  <script>
+    "use strict";
+
+    /* =========================================================
+       1. 配置常量
+       ========================================================= */
+    const CFG = {
+      W: 1280,
+      H: 720,
+      UI_TOP: 640,
+      INK: "#161616",
+      INK_2: "#1A1A1A",
+      PAPER: "#DDDED2",
+      PAPER_2: "#E2E3D7",
+      PAPER_3: "#D9DACE",
+      WHITE: "#F7F7F1",
+      gravity: 1650,
+      walkSpeed: 168,
+      minWalkSpeed: 118,
+      maxWalkSpeed: 248,
+      accel: 1450,
+      decel: 360,
+      airAccel: 620,
+      airDecel: 42,
+      runJumpBoost: 148,
+      maxAirSpeed: 360,
+      smallJump: -520,
+      humJump: -455,
+      highJump: -800,
+      maxVoiceLift: 1260,
+      playerW: 30,
+      playerH: 82,
+      sound: {
+        silence: 0.035,
+        soft: 0.05,
+        midHigh: 0.145,
+        loud: 0.29,
+        overload: 0.68,
+        attack: 0.44,
+        release: 0.16,
+        hold: 0.16,
+        burstMin: 0.06,
+        burstMax: 0.42
+      }
+    };
+
+    const APP_STATE = {
+      LOADING: "loading",
+      HOME: "home",
+      MIC_TEST: "micTest",
+      MIC_ERROR: "micError",
+      PLAYING: "playing",
+      PAUSED: "paused",
+      FAILED: "failed",
+      PASSED: "passed",
+      FINISHED: "finished"
+    };
+
+    const CONTROL_MODE = {
+      MIC: "mic",
+      KEYBOARD: "keyboard"
+    };
+
+    const SOUND_TEXT = {
+      silence: { label: "静音", syllable: "嘘", bubble: "" },
+      soft: { label: "轻声走", syllable: "啊", bubble: "啊" },
+      strong: { label: "大声持续", syllable: "拉长", bubble: "啊" },
+      shortLoud: { label: "短促的 啊", syllable: "啊", bubble: "啊" },
+      sustainedLoud: { label: "持续大声", syllable: "啊～", bubble: "啊" },
+      lowSustain: { label: "低声持续", syllable: "嗯～", bubble: "嗯" },
+      soundCut: { label: "声音中断", syllable: "断", bubble: "断" },
+      overload: { label: "过载大声", syllable: "哇", bubble: "!" }
+    };
+
+    /* =========================================================
+       2. Canvas 初始化
+       ========================================================= */
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const overlay = document.getElementById("overlay");
+    const topButtons = document.getElementById("topButtons");
+    const menuButton = document.getElementById("menuBtn");
+    const mobileControls = document.getElementById("mobileControls");
+    const toast = document.getElementById("toast");
+    const srStatus = document.getElementById("srStatus");
+    const reducedMotionQuery = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+
+    if (!ctx) {
+      overlay.innerHTML = `
+        <section class="screen compact">
+          <h2>浏览器不支持 Canvas</h2>
+          <p>无法运行声控火柴人，请换一个现代浏览器。</p>
+        </section>`;
+      throw new Error("Canvas 2D context is unavailable");
+    }
+
+    function resizeCanvas() {
+      const dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
+      canvas.width = Math.floor(CFG.W * dpr);
+      canvas.height = Math.floor(CFG.H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+
+    function setTouchKey(kind, pressed) {
+      if (kind === "walk") {
+        keys.right = pressed;
+      }
+
+      if (kind === "jump") {
+        if (pressed && !keys.space) {
+          keyboard.spacePulse = true;
+          keyboard.spaceTime = 0;
+        }
+        keys.space = pressed;
+      }
+    }
+
+    function bindTouchButton(id, kind) {
+      const btn = document.getElementById(id);
+      let activePointerId = null;
+      const down = (event) => {
+        event.preventDefault();
+        activePointerId = event.pointerId;
+        btn.setPointerCapture?.(event.pointerId);
+        if (game.state === APP_STATE.PLAYING) game.controlMode = CONTROL_MODE.KEYBOARD;
+        setTouchKey(kind, true);
+        updateMobileControls();
+      };
+      const up = (event) => {
+        if (activePointerId === null || event.pointerId !== activePointerId) return;
+        event.preventDefault();
+        if (activePointerId !== null && btn.hasPointerCapture?.(activePointerId)) {
+          btn.releasePointerCapture(activePointerId);
+        }
+        activePointerId = null;
+        setTouchKey(kind, false);
+      };
+      const cancel = () => {
+        activePointerId = null;
+        setTouchKey(kind, false);
+      };
+      btn.addEventListener("pointerdown", down);
+      btn.addEventListener("pointerup", up);
+      btn.addEventListener("pointercancel", cancel);
+      btn.addEventListener("lostpointercapture", cancel);
+      window.addEventListener("pointerup", up);
+    }
+
+    bindTouchButton("touchWalkBtn", "walk");
+    bindTouchButton("touchJumpBtn", "jump");
+
+    /* =========================================================
+       3. UI 状态管理
+       ========================================================= */
+    const game = {
+      state: APP_STATE.LOADING,
+      controlMode: CONTROL_MODE.MIC,
+      levelIndex: 0,
+      level: null,
+      mechanisms: [],
+      frame: 0,
+      lastTs: 0,
+      requestId: 0,
+      passTimer: 0,
+      failReason: "",
+      toastTimer: 0,
+      coachTimer: 0,
+      lastControl: null,
+      a11yStatus: "",
+      loopErrorShown: false,
+      effects: {
+        actionText: "",
+        actionTimer: 0,
+        shake: 0,
+        flash: 0,
+        rings: [],
+        particles: []
+      }
+    };
+
+    function setState(next) {
+      game.state = next;
+      renderOverlay();
+      topButtons.style.display = [APP_STATE.PLAYING, APP_STATE.PAUSED].includes(next)
+        ? "flex"
+        : "none";
+      menuButton.textContent = next === APP_STATE.PAUSED ? "继续" : "菜单";
+      updateMobileControls();
+      updateA11yStatus(true);
+    }
+
+    function showToast(message) {
+      toast.textContent = message;
+      toast.style.display = "block";
+      game.toastTimer = 3.2;
+    }
+
+    function nextRequestId() {
+      game.requestId += 1;
+      return game.requestId;
+    }
+
+    function isCurrentRequest(id) {
+      return id === game.requestId;
+    }
+
+    function escapeHtml(value) {
+      const chars = {
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      };
+      return String(value).replace(/[&<>"']/g, (char) => chars[char]);
+    }
+
+    function focusOverlayControl() {
+      const target = overlay.querySelector("button, input");
+      if (!target) return;
+      requestAnimationFrame(() => target.focus({ preventScroll: true }));
+    }
+
+    function allowMotion() {
+      return !reducedMotionQuery?.matches;
+    }
+
+    function updateA11yStatus(force = false) {
+      if (!srStatus) return;
+      const mode = game.controlMode === CONTROL_MODE.MIC ? "麦克风模式" : "键盘模式";
+      let text = "";
+      if (game.state === APP_STATE.HOME) {
+        text = "首页。可以开始声控游戏、测试麦克风，或使用键盘模式。";
+      } else if (game.state === APP_STATE.MIC_TEST) {
+        text = "麦克风测试。调整灵敏度后可以进入游戏。";
+      } else if (game.state === APP_STATE.MIC_ERROR) {
+        text = `麦克风不可用。${audio.error || "可以重试麦克风或改用键盘模式。"}`;
+      } else if (game.state === APP_STATE.PLAYING && game.level) {
+        text = `第 ${game.levelIndex + 1} 关，${game.level.name}。${game.level.tip || ""}${mode}。`;
+      } else if (game.state === APP_STATE.PAUSED && game.level) {
+        text = `已暂停。第 ${game.levelIndex + 1} 关，${game.level.name}。`;
+      } else if (game.state === APP_STATE.FAILED) {
+        text = `失败。${game.failReason || "再稳一点。"}`;
+      } else if (game.state === APP_STATE.PASSED) {
+        text = "过关。下一关马上开始。";
+      } else if (game.state === APP_STATE.FINISHED) {
+        text = "全通关。";
+      }
+      if (force || text !== game.a11yStatus) {
+        game.a11yStatus = text;
+        srStatus.textContent = text;
+      }
+    }
+
+    function updateMobileControls() {
+      const touchLike = window.matchMedia("(hover: none), (max-width: 680px)").matches;
+      const visible = touchLike && game.state === APP_STATE.PLAYING && game.controlMode === CONTROL_MODE.KEYBOARD;
+      mobileControls.classList.toggle("is-visible", visible);
+    }
+
+    function renderOverlay() {
+      if (game.state === APP_STATE.HOME) {
+        overlay.innerHTML = `
+          <section class="screen home-screen">
+            <h1>声控火柴人</h1>
+            <p>轻声走，短促「啊」才跳</p>
+            <div class="buttons">
+              <button id="startGameBtn" type="button">开始游戏</button>
+              <button id="micTestBtn" type="button" class="secondary">麦克风测试</button>
+              <button id="keyboardModeBtn" type="button" class="secondary">键盘模式</button>
+            </div>
+            <p class="small">先用麦克风测试调到“轻声走”。音频只在本地实时分析，不上传、不保存。</p>
+          </section>`;
+      } else if (game.state === APP_STATE.MIC_TEST) {
+        overlay.innerHTML = `
+          <section class="screen compact">
+            <h2>麦克风测试</h2>
+            <p>先找“轻声走”的范围；短促大声后停住，才会跳。</p>
+            <div class="meter" aria-label="实时音量条"><div id="micMeterFill"></div></div>
+            <div id="micStatus" class="statusLine">静音</div>
+            <div class="sliderRow">
+              <span>灵敏度</span>
+              <input id="sensitivitySlider" type="range" min="0.65" max="2.0" step="0.05" value="${audio.sensitivity.toFixed(2)}" />
+              <span id="sensitivityValue">${audio.sensitivity.toFixed(2)}</span>
+            </div>
+            <div class="buttons">
+              <button id="enterGameBtn" type="button">进入游戏</button>
+              <button id="backHomeBtn" type="button" class="secondary">返回首页</button>
+            </div>
+          </section>`;
+      } else if (game.state === APP_STATE.MIC_ERROR) {
+        const error = escapeHtml(audio.error || "请检查浏览器麦克风权限。");
+        overlay.innerHTML = `
+          <section class="screen compact" role="dialog" aria-modal="true">
+            <h2>麦克风不可用</h2>
+            <p>${error}</p>
+            <div class="buttons">
+              <button id="retryMicBtn" type="button">重试麦克风</button>
+              <button id="keyboardAfterMicErrorBtn" type="button" class="secondary">键盘模式</button>
+              <button id="backHomeBtn" type="button" class="secondary">返回首页</button>
+            </div>
+          </section>`;
+      } else if (game.state === APP_STATE.FAILED) {
+        const failReason = escapeHtml(game.failReason || "再稳一点。");
+        overlay.innerHTML = `
+          <section class="screen compact" role="dialog" aria-modal="true">
+            <h2>声音没控制住，再来</h2>
+            <p>${failReason}</p>
+            <div class="buttons">
+              <button id="retryBtn" type="button">重试本关</button>
+              <button id="failHomeBtn" type="button" class="secondary">返回首页</button>
+            </div>
+          </section>`;
+      } else if (game.state === APP_STATE.PASSED) {
+        overlay.innerHTML = `
+          <section class="screen compact">
+            <h2>过关</h2>
+            <p>下一关马上来。</p>
+          </section>`;
+      } else if (game.state === APP_STATE.PAUSED) {
+        const current = game.levelIndex;
+        const currentName = escapeHtml(game.level?.name || "");
+        const levelButtons = LEVELS.map((level, index) => {
+          const levelName = escapeHtml(level.name);
+          return `
+            <button
+              type="button"
+              class="levelSelectBtn${index === current ? " is-current" : ""}"
+              data-level="${index}"
+              aria-label="选择第 ${index + 1} 关"
+            >${index + 1}<br>${levelName}</button>
+          `;
+        }).join("");
+        overlay.innerHTML = `
+          <section class="screen compact menu-screen" role="dialog" aria-modal="true">
+            <h2>暂停</h2>
+            <p>第 ${current + 1} 关 · ${currentName}</p>
+            <div class="buttons">
+              <button id="resumeBtn" type="button">继续</button>
+              <button id="pauseRetryBtn" type="button" class="secondary">重开本关</button>
+              <button id="pauseHomeBtn" type="button" class="secondary">返回首页</button>
+            </div>
+            <div class="levelGrid" aria-label="关卡选择">${levelButtons}</div>
+          </section>`;
+      } else if (game.state === APP_STATE.FINISHED) {
+        overlay.innerHTML = `
+          <section class="screen compact" role="dialog" aria-modal="true">
+            <h2>全通关</h2>
+            <p>你已经学会用声音走路、跳坑、造桥和闭嘴。</p>
+            <div class="buttons">
+              <button id="playAgainBtn" type="button">再来一遍</button>
+              <button id="finishHomeBtn" type="button" class="secondary">返回首页</button>
+            </div>
+          </section>`;
+      } else {
+        overlay.innerHTML = "";
+      }
+
+      bindOverlayButtons();
+      focusOverlayControl();
+      updateA11yStatus();
+    }
+
+    function bindOverlayButtons() {
+      const byId = (id) => document.getElementById(id);
+      byId("startGameBtn")?.addEventListener("click", () => startGame(CONTROL_MODE.MIC));
+      byId("micTestBtn")?.addEventListener("click", openMicTest);
+      byId("keyboardModeBtn")?.addEventListener("click", () => startGame(CONTROL_MODE.KEYBOARD));
+      byId("retryMicBtn")?.addEventListener("click", openMicTest);
+      byId("keyboardAfterMicErrorBtn")?.addEventListener("click", () => startGame(CONTROL_MODE.KEYBOARD));
+      byId("enterGameBtn")?.addEventListener("click", () => startGame(game.controlMode));
+      byId("backHomeBtn")?.addEventListener("click", goHome);
+      byId("retryBtn")?.addEventListener("click", restartLevel);
+      byId("failHomeBtn")?.addEventListener("click", goHome);
+      byId("resumeBtn")?.addEventListener("click", resumeGame);
+      byId("pauseRetryBtn")?.addEventListener("click", restartLevel);
+      byId("pauseHomeBtn")?.addEventListener("click", goHome);
+      byId("playAgainBtn")?.addEventListener("click", () => startGame(game.controlMode));
+      byId("finishHomeBtn")?.addEventListener("click", goHome);
+      overlay.querySelectorAll(".levelSelectBtn").forEach((btn) => {
+        btn.addEventListener("click", () => selectLevel(Number(btn.dataset.level)));
+      });
+
+      const slider = byId("sensitivitySlider");
+      const value = byId("sensitivityValue");
+      if (slider) {
+        slider.addEventListener("input", () => {
+          audio.sensitivity = Number(slider.value);
+          value.textContent = audio.sensitivity.toFixed(2);
+        });
+      }
+    }
+
+    /* =========================================================
+       4. 麦克风初始化
+       ========================================================= */
+    const audio = {
+      ctx: null,
+      source: null,
+      analyser: null,
+      stream: null,
+      data: null,
+      initPromise: null,
+      initToken: 0,
+      ok: false,
+      error: "",
+      sensitivity: 1.2,
+      raw: 0,
+      volume: 0,
+      instantVolume: 0,
+      effectiveVolume: 0,
+      isVoicing: false,
+      rawVoicing: false,
+      voiceHold: 0,
+      state: "silence",
+      lastVolume: 0,
+      lastVoiced: false,
+      voicedTime: 0,
+      highTime: 0,
+      midHighTime: 0,
+      lowStableTime: 0,
+      cutTimer: 0,
+      pulseFrame: -1,
+      pulseVolume: 0,
+      softPulseFrame: -1,
+      softPulseVolume: 0,
+      loudBurstActive: false,
+      loudBurstTime: 0,
+      loudBurstPeak: 0,
+      burstCooldown: 0,
+      pulseTimer: 0
+    };
+
+    function resetAudioReadings() {
+      audio.raw = 0;
+      audio.volume = 0;
+      audio.instantVolume = 0;
+      audio.effectiveVolume = 0;
+      audio.isVoicing = false;
+      audio.rawVoicing = false;
+      audio.voiceHold = 0;
+      audio.state = "silence";
+      audio.lastVolume = 0;
+      audio.lastVoiced = false;
+      audio.voicedTime = 0;
+      audio.highTime = 0;
+      audio.midHighTime = 0;
+      audio.lowStableTime = 0;
+      audio.cutTimer = 0;
+      audio.pulseFrame = -1;
+      audio.pulseVolume = 0;
+      audio.softPulseFrame = -1;
+      audio.softPulseVolume = 0;
+      audio.loudBurstActive = false;
+      audio.loudBurstTime = 0;
+      audio.loudBurstPeak = 0;
+      audio.burstCooldown = 0;
+      audio.pulseTimer = 0;
+    }
+
+    function stopMic() {
+      audio.initToken += 1;
+      audio.initPromise = null;
+      const ctxToClose = audio.ctx;
+      try {
+        audio.source?.disconnect();
+      } catch (err) {
+        // Best-effort cleanup only.
+      }
+      if (audio.stream) {
+        audio.stream.getTracks().forEach((track) => track.stop());
+      }
+      if (ctxToClose && ctxToClose.state !== "closed") {
+        ctxToClose.close().catch(() => {});
+      }
+      audio.ctx = null;
+      audio.source = null;
+      audio.analyser = null;
+      audio.stream = null;
+      audio.data = null;
+      audio.ok = false;
+      resetAudioReadings();
+    }
+
+    async function initMic() {
+      if (audio.ok && audio.ctx && audio.stream?.active) {
+        if (audio.ctx.state === "suspended") await audio.ctx.resume();
+        return true;
+      }
+      if (audio.initPromise) return audio.initPromise;
+      if (audio.ok || audio.ctx || audio.stream) stopMic();
+
+      const token = audio.initToken;
+      const promise = (async () => {
+        let stream = null;
+        let ctxForStream = null;
+        let source = null;
+        try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          throw new Error("当前浏览器不支持 getUserMedia");
+        }
+
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: false
+          },
+          video: false
+        });
+        if (token !== audio.initToken) {
+          stream.getTracks().forEach((track) => track.stop());
+          return false;
+        }
+
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        ctxForStream = new AudioCtx();
+        source = ctxForStream.createMediaStreamSource(stream);
+        // createAnalyser() 返回 AnalyserNode，用来实时读取麦克风波形。
+        const analyser = ctxForStream.createAnalyser();
+        analyser.fftSize = 1024;
+        analyser.smoothingTimeConstant = 0.12;
+        source.connect(analyser);
+        if (token !== audio.initToken) {
+          source.disconnect();
+          stream.getTracks().forEach((track) => track.stop());
+          ctxForStream.close().catch(() => {});
+          return false;
+        }
+        audio.ctx = ctxForStream;
+        audio.source = source;
+        audio.stream = stream;
+        audio.analyser = analyser;
+        audio.data = new Uint8Array(analyser.fftSize);
+        audio.ok = true;
+        audio.error = "";
+        return true;
+      } catch (err) {
+        try {
+          source?.disconnect();
+          stream?.getTracks().forEach((track) => track.stop());
+          ctxForStream?.close().catch(() => {});
+        } catch (cleanupErr) {
+          // Best-effort cleanup only.
+        }
+        if (token === audio.initToken) {
+          audio.ok = false;
+          audio.error = err && err.message ? err.message : "麦克风权限失败";
+          resetAudioReadings();
+        }
+        return false;
+      }
+      })();
+      audio.initPromise = promise;
+      const ok = await promise;
+      if (audio.initPromise === promise) audio.initPromise = null;
+      return ok;
+    }
+
+    /* =========================================================
+       5. 音频分析
+       ========================================================= */
+    function updateAudioAnalysis(dt) {
+      audio.pulseFrame = -1;
+      audio.pulseVolume = 0;
+      audio.softPulseFrame = -1;
+      audio.softPulseVolume = 0;
+
+      const canListen = [APP_STATE.PLAYING, APP_STATE.MIC_TEST].includes(game.state);
+      if (!canListen || game.controlMode !== CONTROL_MODE.MIC || !audio.ok || !audio.analyser) {
+        audio.instantVolume = 0;
+        audio.volume += (0 - audio.volume) * CFG.sound.release;
+        updateSoundState(0, dt);
+        return;
+      }
+
+      audio.analyser.getByteTimeDomainData(audio.data);
+      let sum = 0;
+      for (let i = 0; i < audio.data.length; i += 1) {
+        const n = (audio.data[i] - 128) / 128;
+        sum += n * n;
+      }
+
+      const rms = Math.sqrt(sum / audio.data.length);
+      audio.raw = Math.min(1, rms * 2.2);
+      const boosted = Math.min(1, audio.raw * audio.sensitivity);
+      audio.instantVolume = boosted;
+      const smooth = boosted > audio.volume ? CFG.sound.attack : CFG.sound.release;
+      audio.volume += (boosted - audio.volume) * smooth;
+      updateSoundState(audio.volume, dt);
+    }
+
+    /* =========================================================
+       6. 声音状态判断
+       ========================================================= */
+    function updateSoundState(volume, dt) {
+      const t = CFG.sound;
+      const previousState = audio.state;
+      const wasVoiced = audio.lastVolume > t.soft;
+      const rawVolume = Math.max(volume, audio.instantVolume * 0.78);
+      const rawVoiced = rawVolume > t.soft;
+      const rawHigh = rawVolume > t.loud;
+      audio.rawVoicing = rawVoiced;
+
+      audio.voiceHold = rawVoiced ? t.hold : Math.max(0, audio.voiceHold - dt);
+      const isVoiced = rawVoiced || audio.voiceHold > 0;
+      const effectiveVolume = isVoiced ? Math.max(volume, rawVoiced ? rawVolume : t.soft * 1.05) : volume;
+      const isHigh = effectiveVolume > t.loud;
+      const isMidHigh = effectiveVolume > t.midHigh || (isVoiced && audio.midHighTime > 0 && effectiveVolume > t.midHigh * 0.82);
+
+      // A jump is confirmed when a loud burst ends. This keeps a long "啊～～"
+      // useful for moving and mechanisms instead of jumping on its first frame.
+      audio.burstCooldown = Math.max(0, audio.burstCooldown - dt);
+      if (rawHigh) {
+        if (!audio.loudBurstActive) {
+          audio.loudBurstActive = true;
+          audio.loudBurstTime = 0;
+          audio.loudBurstPeak = rawVolume;
+        }
+        audio.loudBurstTime += dt;
+        audio.loudBurstPeak = Math.max(audio.loudBurstPeak, rawVolume);
+      } else if (audio.loudBurstActive) {
+        const isShortBurst = audio.loudBurstTime >= t.burstMin && audio.loudBurstTime <= t.burstMax;
+        if (isShortBurst && audio.burstCooldown <= 0) {
+          audio.pulseFrame = game.frame;
+          audio.pulseVolume = audio.loudBurstPeak;
+          audio.pulseTimer = 0.2;
+          audio.burstCooldown = 0.14;
+        }
+        audio.loudBurstActive = false;
+        audio.loudBurstTime = 0;
+        audio.loudBurstPeak = 0;
+      }
+
+      if (audio.lastVoiced && !isVoiced && audio.voicedTime > 0.12 && audio.lastVolume > t.soft) {
+        audio.cutTimer = 0.2;
+      } else {
+        audio.cutTimer = Math.max(0, audio.cutTimer - dt);
+      }
+
+      if (isVoiced) audio.voicedTime += dt;
+      else audio.voicedTime = 0;
+
+      if (isHigh) audio.highTime += dt;
+      else audio.highTime = isVoiced ? Math.max(0, audio.highTime - dt * 3) : 0;
+
+      if (isMidHigh) audio.midHighTime += dt;
+      else audio.midHighTime = isVoiced ? Math.max(0, audio.midHighTime - dt * 1.5) : 0;
+
+      const lowBand = effectiveVolume > t.soft && effectiveVolume < t.midHigh;
+      const stable = Math.abs(effectiveVolume - audio.lastVolume) < 0.032;
+      if (lowBand && stable) audio.lowStableTime += dt;
+      else audio.lowStableTime = 0;
+
+      const softRise = rawVoiced && effectiveVolume < t.loud && effectiveVolume - audio.lastVolume > 0.018;
+      if (rawVoiced && (!wasVoiced || softRise)) {
+        audio.softPulseFrame = game.frame;
+        audio.softPulseVolume = Math.max(effectiveVolume, audio.instantVolume);
+      }
+
+      audio.pulseTimer = Math.max(0, audio.pulseTimer - dt);
+
+      if (audio.cutTimer > 0) audio.state = "soundCut";
+      else if (effectiveVolume > t.overload) audio.state = "overload";
+      else if (audio.pulseTimer > 0) audio.state = "shortLoud";
+      else if (audio.midHighTime >= 0.65) audio.state = "sustainedLoud";
+      else if (isHigh) audio.state = "strong";
+      else if (audio.lowStableTime >= 0.7) audio.state = "lowSustain";
+      else if (isVoiced) audio.state = "soft";
+      else audio.state = "silence";
+
+      audio.lastVoiced = isVoiced;
+      audio.isVoicing = isVoiced;
+      audio.effectiveVolume = effectiveVolume;
+      audio.lastVolume = effectiveVolume;
+
+      if (previousState !== audio.state && game.state === APP_STATE.MIC_TEST) {
+        updateMicTestDom();
+      }
+    }
+
+    function getControlSnapshot(dt) {
+      if (game.controlMode === CONTROL_MODE.KEYBOARD) {
+        keyboard.rightTime = keys.right ? keyboard.rightTime + dt : 0;
+        keyboard.spaceTime = keys.space ? keyboard.spaceTime + dt : 0;
+
+        const softPulse = game.level?.softJump && keys.right && keyboard.rightTime < 0.12;
+        const shortPulse = keyboard.spacePulse || softPulse;
+        keyboard.spacePulse = false;
+
+        let state = "silence";
+        if (keys.space && keyboard.spaceTime > 0.78) state = "sustainedLoud";
+        else if (shortPulse) state = "shortLoud";
+        else if (keys.right && keyboard.rightTime > 0.7) state = "lowSustain";
+        else if (keys.right) state = "soft";
+
+        const voicing = keys.right || keys.space;
+        const volume = keys.space ? clamp(0.26 + keyboard.spaceTime * 0.26, 0.26, 0.58) : keys.right ? 0.13 : 0;
+        const metrics = getVoiceMetrics(volume, keys.space ? keyboard.spaceTime : keyboard.rightTime);
+        return {
+          mode: CONTROL_MODE.KEYBOARD,
+          state,
+          volume,
+          walk: keys.right || (keys.space && keyboard.spaceTime > 0.78),
+          shortPulse,
+          pulsePower: variableJumpPower(volume, game.level),
+          sustained: state === "sustainedLoud",
+          lowSustain: state === "lowSustain",
+          overload: false,
+          isVoicing: voicing,
+          rawVoicing: voicing,
+          ...metrics
+        };
+      }
+
+      const metrics = getVoiceMetrics(Math.max(audio.effectiveVolume, audio.volume, audio.instantVolume * 0.78), audio.voicedTime);
+      const highPulse = audio.pulseFrame === game.frame;
+      const softPulse = game.level?.softJump && audio.softPulseFrame === game.frame;
+      const pulseVolume = highPulse ? audio.pulseVolume : softPulse ? audio.softPulseVolume : metrics.volume;
+      return {
+        mode: CONTROL_MODE.MIC,
+        state: audio.state,
+        volume: metrics.volume,
+        walk: ["soft", "strong", "shortLoud", "sustainedLoud", "lowSustain"].includes(audio.state),
+        shortPulse: highPulse || softPulse,
+        pulsePower: variableJumpPower(pulseVolume, game.level),
+        sustained: audio.state === "sustainedLoud",
+        lowSustain: audio.state === "lowSustain",
+        overload: audio.state === "overload",
+        isVoicing: audio.isVoicing,
+        rawVoicing: audio.rawVoicing,
+        ...metrics
+      };
+    }
+
+    function getVoiceMetrics(volume, duration) {
+      const t = CFG.sound;
+      const voiceAmount = clamp((volume - t.soft) / (t.overload - t.soft), 0, 1);
+      const softAmount = clamp((volume - t.soft) / (t.midHigh - t.soft), 0, 1);
+      const loudAmount = clamp((volume - t.loud) / (t.overload - t.loud), 0, 1);
+      return { volume, duration, voiceAmount, softAmount, loudAmount };
+    }
+
+    function variableJumpPower(volume, level = null) {
+      const loudness = getVoiceMetrics(volume, 0).voiceAmount;
+      const minPower = level?.minJumpPower || 500;
+      const range = level?.jumpPowerRange || 360;
+      const power = -(minPower + loudness * range);
+      return level?.maxJumpPower ? Math.max(power, level.maxJumpPower) : power;
+    }
+
+    function soundInfo(state) {
+      return SOUND_TEXT[state] || SOUND_TEXT.silence;
+    }
+
+    function updateMicTestDom() {
+      const fill = document.getElementById("micMeterFill");
+      const status = document.getElementById("micStatus");
+      if (!fill || !status) return;
+      const displayVolume = Math.max(audio.effectiveVolume, audio.volume, audio.instantVolume * 0.8);
+      fill.style.width = `${Math.round(Math.min(1, displayVolume / 0.55) * 100)}%`;
+      const info = soundInfo(audio.state);
+      const percent = Math.round(clamp(displayVolume / CFG.sound.overload, 0, 1) * 100);
+      status.textContent = `${info.label}  🎙  ${info.syllable}  ${percent}%  ${audio.voicedTime.toFixed(1)}s`;
+    }
+
+    /* =========================================================
+       7. 键盘输入
+       ========================================================= */
+    const keys = {
+      right: false,
+      space: false
+    };
+
+    const keyboard = {
+      rightTime: 0,
+      spaceTime: 0,
+      spacePulse: false
+    };
+
+    function resetInput() {
+      keys.right = false;
+      keys.space = false;
+      keyboard.rightTime = 0;
+      keyboard.spaceTime = 0;
+      keyboard.spacePulse = false;
+    }
+
+    function isFormControl(target) {
+      return Boolean(target?.closest?.("button,input,select,textarea,[contenteditable='true'],[contenteditable='']"));
+    }
+
+    window.addEventListener("keydown", (event) => {
+      if (isFormControl(event.target)) return;
+
+      if (event.code === "ArrowRight" && game.state === APP_STATE.PLAYING) {
+        keys.right = true;
+        event.preventDefault();
+      }
+
+      if (event.code === "Space" && game.state === APP_STATE.PLAYING) {
+        if (!keys.space) {
+          keyboard.spacePulse = true;
+          keyboard.spaceTime = 0;
+        }
+        keys.space = true;
+        event.preventDefault();
+      }
+
+      if (event.code === "KeyR" && game.level && [APP_STATE.PLAYING, APP_STATE.PAUSED, APP_STATE.FAILED].includes(game.state)) {
+        restartLevel();
+        event.preventDefault();
+      }
+      if (event.code === "KeyM" && [APP_STATE.PLAYING, APP_STATE.PAUSED].includes(game.state)) {
+        toggleControlMode();
+        event.preventDefault();
+      }
+      if ((event.code === "Escape" || event.code === "KeyP") && game.level) {
+        togglePauseMenu();
+        event.preventDefault();
+      }
+    });
+
+    window.addEventListener("keyup", (event) => {
+      if (event.code === "ArrowRight") keys.right = false;
+      if (event.code === "Space") keys.space = false;
+    });
+
+    window.addEventListener("blur", resetInput);
+    window.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        resetInput();
+        if (game.state === APP_STATE.PLAYING) {
+          setState(APP_STATE.PAUSED);
+          resetAudioReadings();
+        }
+      }
+    });
+
+    /* =========================================================
+       8. 玩家对象
+       ========================================================= */
+    function createPlayer(start) {
+      return {
+        x: start.x,
+        y: start.y,
+        vx: 0,
+        vy: 0,
+        w: CFG.playerW,
+        h: CFG.playerH,
+        grounded: false,
+        onPlatformId: null,
+        jumpCooldown: 0,
+        highJumpCooldown: 0,
+        walkCycle: 0,
+        lastX: start.x,
+        lastY: start.y
+      };
+    }
+
+    let player = createPlayer({ x: 90, y: 585 });
+
+    function playerRect(px = player.x, py = player.y) {
+      return {
+        x: px - player.w / 2,
+        y: py - player.h,
+        w: player.w,
+        h: player.h
+      };
+    }
+
+    function jump(power, forwardBoost = 0) {
+      if (!player.grounded || player.jumpCooldown > 0) return;
+      player.vy = power;
+      if (forwardBoost > 0) {
+        player.vx = Math.min(CFG.maxAirSpeed, Math.max(player.vx, forwardBoost));
+      }
+      player.grounded = false;
+      player.onPlatformId = null;
+      player.jumpCooldown = 0.16;
+      const label = power < -720 ? "高跳" : power < -520 ? "短跳" : "轻跳";
+      cueAction(label, player.x, player.y - 95, power < -720 ? 1.2 : 0.75);
+    }
+
+    /* =========================================================
+       9. 物理系统
+       ========================================================= */
+    function updatePlayerIntent(control, dt) {
+      const level = game.level;
+      player.jumpCooldown = Math.max(0, player.jumpCooldown - dt);
+      player.highJumpCooldown = Math.max(0, player.highJumpCooldown - dt);
+
+      const voiceSpeed = CFG.minWalkSpeed + control.voiceAmount * (CFG.maxWalkSpeed - CFG.minWalkSpeed);
+      const targetVx = control.walk ? voiceSpeed : 0;
+      const decel = level.silentDecel || CFG.decel;
+      const inAir = !player.grounded;
+      const rate = control.walk
+        ? (inAir ? CFG.airAccel : CFG.accel)
+        : (inAir ? (level.airDecel || CFG.airDecel) : decel);
+      player.vx = approach(player.vx, targetVx, rate * dt);
+
+      if (control.shortPulse) {
+        const runBoost = control.walk || player.vx > 40
+          ? Math.max(player.vx, voiceSpeed + CFG.runJumpBoost * control.voiceAmount)
+          : 0;
+        jump(control.pulsePower || CFG.smallJump, runBoost);
+      }
+
+      if (control.lowSustain && level.humHop && player.grounded) {
+        jump(CFG.humJump - control.softAmount * 120, Math.max(player.vx, voiceSpeed * 0.75));
+      }
+
+      if (control.sustained && level.highJumpOnSustain && player.grounded && player.highJumpCooldown <= 0) {
+        jump(CFG.highJump - control.loudAmount * 170, Math.max(player.vx, voiceSpeed * 0.9));
+        player.highJumpCooldown = 0.9;
+      }
+
+      // Most levels use impulse jumps so the arc stays readable; opt in per level for tiny lift tuning.
+      if (!player.grounded && control.isVoicing && control.state !== "soundCut") {
+        const holdWindow = clamp(0.62 - control.duration * 0.38, 0.18, 0.62);
+        const liftScale = (control.sustained ? 1.2 : 1) * (level.voiceLiftScale ?? 0);
+        const lift = CFG.maxVoiceLift * control.voiceAmount * holdWindow * liftScale;
+        player.vy = Math.max(player.vy - lift * dt, -980);
+      }
+
+      player.walkCycle += Math.abs(player.vx) * dt * 0.055;
+    }
+
+    function applyPhysics(dt) {
+      player.lastX = player.x;
+      player.lastY = player.y;
+      player.vy += CFG.gravity * dt;
+
+      const platforms = getActivePlatforms();
+      const oldX = player.x;
+      player.x += player.vx * dt;
+      resolveHorizontal(platforms, oldX);
+
+      const oldY = player.y;
+      player.y += player.vy * dt;
+      player.grounded = false;
+      player.onPlatformId = null;
+      resolveVertical(platforms, oldY);
+
+      player.x = clamp(player.x, -80, CFG.W + 80);
+
+      if (player.y > CFG.UI_TOP + 170) {
+        fail("掉下去了。");
+      }
+    }
+
+    function resolveHorizontal(platforms, oldX) {
+      const r = playerRect();
+      for (const p of platforms) {
+        if (!rectsOverlap(r, p)) continue;
+        if (p.id && player.grounded && player.onPlatformId === p.id) continue;
+        if (player.vy >= 0 && r.y + r.h <= p.y + 36) continue;
+        if (player.vx > 0) player.x = p.x - player.w / 2 - 0.01;
+        else if (player.vx < 0) player.x = p.x + p.w + player.w / 2 + 0.01;
+        else player.x = oldX;
+        player.vx = 0;
+      }
+    }
+
+    function resolveVertical(platforms, oldY) {
+      const r = playerRect();
+      const oldRect = playerRect(player.x, oldY);
+
+      for (const p of platforms) {
+        if (!rectsOverlap(r, p)) continue;
+
+        if (player.vy >= 0 && oldRect.y + oldRect.h <= p.y + 36) {
+          player.y = p.y;
+          player.vy = 0;
+          player.grounded = true;
+          player.onPlatformId = p.id || null;
+        } else if (player.vy < 0 && oldRect.y >= p.y + p.h - 8) {
+          player.y = p.y + p.h + player.h + 0.01;
+          player.vy = 0;
+        }
+      }
+    }
+
+    function approach(value, target, amount) {
+      if (value < target) return Math.min(target, value + amount);
+      if (value > target) return Math.max(target, value - amount);
+      return value;
+    }
+
+    function clamp(v, min, max) {
+      return Math.max(min, Math.min(max, v));
+    }
+
+    function cueAction(text, x = player.x, y = player.y - 96, intensity = 1) {
+      game.effects.actionText = text;
+      game.effects.actionTimer = 0.6;
+      if (!allowMotion()) return;
+      game.effects.shake = Math.max(game.effects.shake, intensity * 0.22);
+      game.effects.rings.push({ x, y, r: 12, life: 0.55, maxLife: 0.55, intensity });
+
+      const count = Math.round(5 + intensity * 7);
+      for (let i = 0; i < count; i += 1) {
+        const angle = Math.PI * 2 * (i / count) + Math.random() * 0.25;
+        const speed = 60 + Math.random() * 90 * intensity;
+        game.effects.particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 40,
+          life: 0.45 + Math.random() * 0.25,
+          maxLife: 0.7,
+          size: 3 + Math.random() * 4
+        });
+      }
+    }
+
+    function updateEffects(dt) {
+      const fx = game.effects;
+      if (!allowMotion()) {
+        fx.shake = 0;
+        fx.flash = 0;
+        fx.actionTimer = Math.max(0, fx.actionTimer - dt);
+        fx.rings = [];
+        fx.particles = [];
+        return;
+      }
+      fx.shake = Math.max(0, fx.shake - dt * 1.9);
+      fx.flash = Math.max(0, fx.flash - dt * 2.4);
+      fx.actionTimer = Math.max(0, fx.actionTimer - dt);
+      fx.rings = fx.rings
+        .map((r) => ({ ...r, life: r.life - dt, r: r.r + dt * 210 * r.intensity }))
+        .filter((r) => r.life > 0);
+      fx.particles = fx.particles
+        .map((p) => ({
+          ...p,
+          life: p.life - dt,
+          x: p.x + p.vx * dt,
+          y: p.y + p.vy * dt,
+          vy: p.vy + 360 * dt
+        }))
+        .filter((p) => p.life > 0);
+    }
+
+    /* =========================================================
+       10. 关卡数据
+       ========================================================= */
+    const P = (x, y, w, h, extra = {}) => ({ type: "platform", x, y, w, h, ...extra });
+    const H = (x, y, w, h, extra = {}) => ({ type: "hazard", x, y, w, h, ...extra });
+
+    const LEVELS = [
+      {
+        name: "轻轻出声",
+        tip: "轻轻出声，让他往前走",
+        coach: "保持轻声，火柴人会一直向右走",
+        start: { x: 90, y: 585 },
+        goal: { x: 1145, y: 500, w: 30, h: 85 },
+        platforms: [P(0, 585, 1280, 55, { id: "ground" })],
+        mechanisms: []
+      },
+      {
+        name: "短促的啊",
+        tip: "小声助跑，短促「啊」",
+        coach: "先轻声走，短促喊完立刻收声",
+        start: { x: 90, y: 585 },
+        goal: { x: 1115, y: 500, w: 30, h: 85 },
+        platforms: [
+          P(0, 585, 640, 55, { id: "left" }),
+          P(690, 585, 590, 55, { id: "right" })
+        ],
+        mechanisms: []
+      },
+      {
+        name: "别拖太长",
+        tip: "小声轻跳，别大喊",
+        coach: "轻声走，短促说完就收，不要一直顶着",
+        start: { x: 90, y: 585 },
+        goal: { x: 1115, y: 500, w: 30, h: 85 },
+        softJump: true,
+        minJumpPower: 430,
+        jumpPowerRange: 260,
+        maxJumpPower: -625,
+        voiceLiftScale: 0.18,
+        platforms: [
+          P(0, 585, 575, 55, { id: "left" }),
+          P(640, 585, 640, 55, { id: "right" })
+        ],
+        hazards: [
+          H(620, 260, 190, 48, { kind: "ceiling" })
+        ],
+        mechanisms: []
+      },
+      {
+        name: "啊别断",
+        tip: "啊～～别断",
+        coach: "持续发声会铺桥，短暂停一下也还有一点余量",
+        start: { x: 90, y: 585 },
+        goal: { x: 1115, y: 500, w: 30, h: 85 },
+        platforms: [
+          P(0, 585, 380, 55, { id: "left" }),
+          P(880, 585, 400, 55, { id: "right" })
+        ],
+        mechanisms: [
+          { type: "soundBridge", id: "voice-bridge", x: 380, y: 585, w: 500, h: 35, label: "啊" }
+        ]
+      },
+      {
+        name: "嗯的小跳",
+        tip: "用「嗯～」小跳",
+        coach: "轻声持续一小会儿，火柴人会自己小跳",
+        start: { x: 90, y: 585 },
+        goal: { x: 1120, y: 500, w: 30, h: 85 },
+        humHop: true,
+        platforms: [
+          P(0, 585, 520, 55, { id: "ground-a" }),
+          P(610, 510, 265, 36, { id: "low-step" }),
+          P(925, 585, 355, 55, { id: "ground-b" })
+        ],
+        mechanisms: []
+      },
+      {
+        name: "叫出方块",
+        tip: "把「啊」叫出来",
+        coach: "先原地拉长声音把路铺满，再往右走",
+        start: { x: 90, y: 585 },
+        goal: { x: 1125, y: 500, w: 30, h: 85 },
+        platforms: [
+          P(0, 585, 330, 55, { id: "left" }),
+          P(990, 585, 290, 55, { id: "right" })
+        ],
+        mechanisms: [
+          { type: "sequenceBlocks", id: "aa-road", x: 350, y: 585, w: 72, h: 36, count: 9, gap: 0, interval: 0.18, label: "啊" }
+        ]
+      },
+      {
+        name: "第二个别叫",
+        tip: "第一个助跑跳，第二段闭嘴滑过去",
+        coach: "第一段短促跳；落地后松声，惯性会带你过去",
+        start: { x: 90, y: 585 },
+        goal: { x: 1125, y: 500, w: 30, h: 85 },
+        silentDecel: 34,
+        airDecel: 36,
+        platforms: [
+          P(0, 585, 365, 55, { id: "start" }),
+          P(455, 585, 300, 55, { id: "middle" }),
+          P(750, 585, 160, 35, { id: "silent-floor", fragileSilent: true }),
+          P(890, 585, 390, 55, { id: "end" })
+        ],
+        mechanisms: [
+          { type: "noSoundZone", id: "quiet-pit", x: 715, y: 498, w: 150, h: 97, message: "第二段要闭嘴滑过去。" }
+        ]
+      },
+      {
+        name: "别太大声",
+        tip: "小声托住，太大声会撞黑块",
+        coach: "踩上气球后维持中等声音，别把音量条顶满",
+        start: { x: 90, y: 585 },
+        goal: { x: 1125, y: 500, w: 30, h: 85 },
+        platforms: [
+          P(0, 585, 335, 55, { id: "left" }),
+          P(970, 585, 310, 55, { id: "right" })
+        ],
+        hazards: [
+          H(440, 345, 420, 52, { kind: "ceiling" })
+        ],
+        mechanisms: [
+          { type: "balloon", id: "balloon", x: 350, y: 585, w: 595, h: 28, minY: 490, maxY: 625 }
+        ]
+      },
+      {
+        name: "它有诈",
+        tip: "它有诈",
+        coach: "假旗子前先停声，借已有速度滑过薄地板",
+        start: { x: 90, y: 585 },
+        goal: { x: 1135, y: 500, w: 30, h: 85 },
+        silentDecel: 18,
+        fakeGoal: { x: 610, y: 500, w: 28, h: 85 },
+        platforms: [
+          P(0, 585, 480, 55, { id: "left" }),
+          P(480, 585, 235, 35, { id: "fake-floor" }),
+          P(715, 585, 565, 55, { id: "right" })
+        ],
+        mechanisms: [
+          { type: "fakeCollapse", id: "fake-floor", x: 480, y: 500, w: 235, h: 110, message: "假终点前别出声。" }
+        ]
+      },
+      {
+        name: "啊啊停",
+        tip: "助跑啊，啊，停",
+        start: { x: 90, y: 585 },
+        goal: { x: 1125, y: 500, w: 30, h: 85 },
+        silentDecel: 45,
+        platforms: [
+          P(0, 585, 360, 55, { id: "a" }),
+          P(490, 585, 240, 55, { id: "b" }),
+          P(850, 585, 430, 55, { id: "c" })
+        ],
+        mechanisms: [
+          { type: "pulseLimit", id: "two-aa", limit: 2, afterX: 770 },
+          { type: "quietAfter", id: "stop-zone", x: 850, y: 500, w: 280, h: 110, message: "两声之后要停。" }
+        ]
+      },
+      {
+        name: "小声活",
+        tip: "小声活，大声先抖再砸",
+        start: { x: 90, y: 585 },
+        goal: { x: 1125, y: 500, w: 30, h: 85 },
+        platforms: [P(0, 585, 1280, 55, { id: "ground" })],
+        mechanisms: [
+          { type: "ceilingDrop", id: "drop", x: 455, y: 170, w: 360, h: 48, trigger: 0.24, delay: 0.42, message: "小声点，天花板在抖。" }
+        ]
+      },
+      {
+        name: "最后一声",
+        tip: "助跑、短跳、造桥、闭嘴",
+        start: { x: 90, y: 585 },
+        goal: { x: 1210, y: 500, w: 30, h: 85 },
+        silentDecel: 55,
+        platforms: [
+          P(0, 585, 330, 55, { id: "start" }),
+          P(430, 585, 135, 55, { id: "after-jump" }),
+          P(860, 585, 185, 55, { id: "after-bridge" }),
+          P(1045, 585, 120, 35, { id: "quiet-floor" }),
+          P(1165, 585, 115, 55, { id: "finish" })
+        ],
+        mechanisms: [
+          { type: "sequenceBlocks", id: "final-road", x: 575, y: 585, w: 70, h: 36, count: 4, gap: 0, interval: 0.24, label: "啊" },
+          { type: "windTunnel", id: "final-wind", x: 790, y: 450, w: 145, h: 135, force: 360, label: "呼" },
+          { type: "quietAfter", id: "final-quiet", x: 1035, y: 500, w: 155, h: 110, message: "最后一段安静走。" }
+        ]
+      }
+    ];
+
+    /* =========================================================
+       11. 机关系统
+       ========================================================= */
+    function loadLevel(index) {
+      const safeIndex = Number.isInteger(index) ? index : 0;
+      game.levelIndex = clamp(safeIndex, 0, LEVELS.length - 1);
+      game.level = LEVELS[game.levelIndex];
+      game.mechanisms = (game.level.mechanisms || []).map((m) => ({
+        ...m,
+        active: false,
+        collapsed: false,
+        visibleCount: 0,
+        timer: 0,
+        warnTimer: 0,
+        pulseCount: 0,
+        triggered: false,
+        warned: false,
+        currentY: m.y,
+        lastY: m.y,
+        vy: 0
+      }));
+      player = createPlayer(game.level.start);
+      resetInput();
+      resetAudioReadings();
+      game.coachTimer = 4.5;
+      game.lastControl = null;
+      game.loopErrorShown = false;
+      updateA11yStatus();
+    }
+
+    function updateMechanisms(control, dt) {
+      const level = game.level;
+      if (!level) return;
+      const trapVoicing = control.rawVoicing ?? control.isVoicing;
+      const loudTrapVoicing = trapVoicing && control.volume >= CFG.sound.loud;
+
+      for (const m of game.mechanisms) {
+        if (m.type === "soundBridge") {
+          if (control.isVoicing && control.state !== "soundCut") {
+            m.grace = 0.24;
+          } else {
+            m.grace = Math.max(0, (m.grace || 0) - dt);
+          }
+          m.active = m.grace > 0;
+        }
+
+        if (m.type === "sequenceBlocks") {
+          if (control.sustained || (control.isVoicing && control.duration > 0.35 && control.volume > CFG.sound.midHigh)) {
+            m.timer += dt;
+            const before = m.visibleCount;
+            while (m.timer >= m.interval && m.visibleCount < m.count) {
+              m.timer -= m.interval;
+              m.visibleCount += 1;
+            }
+            if (m.visibleCount > before) {
+              const blockX = m.x + (m.visibleCount - 1) * (m.w + m.gap) + m.w / 2;
+              cueAction("造路", blockX, m.y - 34, 0.55);
+            }
+          } else if (!control.isVoicing && m.visibleCount > 0 && game.levelIndex === 11) {
+            m.timer = 0;
+          }
+        }
+
+        if (m.type === "noSoundZone") {
+          if (trapVoicing && rectsOverlap(playerRect(), { x: m.x, y: m.y, w: m.w, h: m.h })) {
+            m.triggered = true;
+            fail(m.message);
+          }
+        }
+
+        if (m.type === "balloon") {
+          const riding = player.grounded && player.onPlatformId === m.id;
+          m.lastY = m.currentY;
+          const normalized = clamp((control.volume - CFG.sound.soft) / 0.28, 0, 1);
+          const target = m.maxY - normalized * (m.maxY - m.minY);
+          m.currentY += (target - m.currentY) * Math.min(1, dt * 4.5);
+          m.vy = (m.currentY - m.lastY) / Math.max(dt, 0.001);
+          if (riding) {
+            player.y += m.currentY - m.lastY;
+            player.vy = Math.max(0, player.vy);
+          }
+          if (control.overload) fail("太大声，气球顶爆了。");
+        }
+
+        if (m.type === "fakeCollapse") {
+          if (!m.collapsed && trapVoicing && rectsOverlap(playerRect(), { x: m.x, y: m.y, w: m.w, h: m.h })) {
+            m.collapsed = true;
+            fail(m.message);
+          }
+        }
+
+        if (m.type === "pulseLimit") {
+          if (control.shortPulse) m.pulseCount += 1;
+          if (control.shortPulse) cueAction(`${m.pulseCount}/${m.limit}`, player.x, player.y - 128, 0.7);
+          if (m.pulseCount > m.limit || (player.x > m.afterX && loudTrapVoicing)) {
+            m.triggered = true;
+            fail("第三声把尖刺叫出来了。");
+          }
+        }
+
+        if (m.type === "quietAfter") {
+          if (loudTrapVoicing && rectsOverlap(playerRect(), { x: m.x, y: m.y, w: m.w, h: m.h })) {
+            m.triggered = true;
+            fail(m.message);
+          }
+        }
+
+        if (m.type === "ceilingDrop") {
+          if (!m.triggered && control.volume > m.trigger) {
+            m.warnTimer += dt;
+            if (!m.warned) {
+              m.warned = true;
+              cueAction(m.message || "小声", m.x + m.w / 2, m.y - 26, 0.9);
+            }
+            if (m.warnTimer >= (m.delay || 0)) {
+              m.triggered = true;
+              m.vy = 0;
+              cueAction("砸下来了", m.x + m.w / 2, m.y + 70, 1.3);
+            }
+          } else if (!m.triggered) {
+            m.warnTimer = Math.max(0, m.warnTimer - dt * 1.8);
+            if (m.warnTimer <= 0) m.warned = false;
+          }
+          if (m.triggered) {
+            m.vy += 1650 * dt;
+            m.y += m.vy * dt;
+            if (m.y > 585 - m.h) m.y = 585 - m.h;
+          }
+        }
+
+        if (m.type === "windTunnel") {
+          const inside = rectsOverlap(playerRect(), { x: m.x, y: m.y, w: m.w, h: m.h });
+          if (inside && control.isVoicing) {
+            player.vx = Math.min(CFG.maxAirSpeed + 90, player.vx + m.force * (0.3 + control.voiceAmount) * dt);
+            if (!m.active) cueAction(m.label || "呼", m.x + m.w / 2, m.y + 28, 0.8);
+            m.active = true;
+          } else {
+            m.active = false;
+          }
+        }
+      }
+    }
+
+    function getActivePlatforms() {
+      if (!game.level) return [];
+      const platforms = [];
+
+      for (const p of game.level.platforms || []) {
+        if (p.id === "fake-floor" && mechanismById("fake-floor")?.collapsed) continue;
+        platforms.push({ ...p });
+      }
+
+      for (const m of game.mechanisms) {
+        if (m.type === "soundBridge" && m.active) {
+          platforms.push(P(m.x, m.y, m.w, m.h, { id: m.id, label: m.label }));
+        }
+
+        if (m.type === "sequenceBlocks") {
+          for (let i = 0; i < m.visibleCount; i += 1) {
+            platforms.push(P(m.x + i * (m.w + m.gap), m.y, m.w, m.h, { id: `${m.id}-${i}`, label: m.label }));
+          }
+        }
+
+        if (m.type === "balloon") {
+          platforms.push(P(m.x, m.currentY, m.w, m.h, { id: m.id, label: "稳" }));
+        }
+      }
+
+      return platforms;
+    }
+
+    function getHazards() {
+      const hazards = [...(game.level?.hazards || [])];
+
+      for (const m of game.mechanisms) {
+        if (m.type === "pulseLimit" && m.triggered) {
+          hazards.push(H(930, 548, 245, 38, { kind: "spikes" }));
+        }
+        if (m.type === "quietAfter" && m.triggered) {
+          hazards.push(H(m.x, 548, m.w, 38, { kind: "spikes" }));
+        }
+        if (m.type === "ceilingDrop") {
+          hazards.push(H(m.x, m.y, m.w, m.h, { kind: "ceiling" }));
+        }
+      }
+
+      return hazards;
+    }
+
+    function mechanismById(id) {
+      return game.mechanisms.find((m) => m.id === id);
+    }
+
+    /* =========================================================
+       12. 碰撞检测
+       ========================================================= */
+    function rectsOverlap(a, b) {
+      return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+    }
+
+    function checkHazards() {
+      const r = playerRect();
+      for (const h of getHazards()) {
+        if (rectsOverlap(r, h)) {
+          fail(h.kind === "spikes" ? "碰到尖刺了。" : "撞到黑块了。");
+          return;
+        }
+      }
+    }
+
+    function checkGoal() {
+      if (!game.level || game.state !== APP_STATE.PLAYING) return;
+      const g = game.level.goal;
+      const goalRect = { x: g.x - 8, y: g.y, w: 54, h: g.h };
+      const reachedExit = player.x >= Math.min(CFG.W - 48, g.x + 96);
+      if (rectsOverlap(playerRect(), goalRect) || reachedExit) {
+        passLevel();
+      }
+    }
+
+    function fail(reason) {
+      if (game.state !== APP_STATE.PLAYING) return;
+      game.failReason = reason || "声音没控制住。";
+      cueAction("翻车", player.x, Math.max(120, player.y - 120), 1.5);
+      game.effects.flash = allowMotion() ? 0.32 : 0;
+      setState(APP_STATE.FAILED);
+      resetAudioReadings();
+    }
+
+    function passLevel() {
+      if (game.state !== APP_STATE.PLAYING) return;
+      game.passTimer = 1;
+      cueAction("过关", player.x, Math.max(120, player.y - 140), 1.15);
+      setState(APP_STATE.PASSED);
+    }
+
+    /* =========================================================
+       13. 绘制函数
+       ========================================================= */
+    function draw() {
+      ctx.save();
+      const shake = game.effects.shake;
+      if (shake > 0) {
+        ctx.translate((Math.random() - 0.5) * shake * 28, (Math.random() - 0.5) * shake * 18);
+      }
+
+      try {
+        drawBackground();
+
+        if (game.state === APP_STATE.LOADING) {
+          drawCenteredText("加载中", 360, 54);
+          return;
+        }
+
+        if (!game.level || [APP_STATE.HOME, APP_STATE.MIC_TEST, APP_STATE.FINISHED].includes(game.state)) {
+          drawHeroScene(false);
+          if (game.state === APP_STATE.MIC_TEST) drawMicTestScene();
+          return;
+        }
+
+        drawLevelScene();
+        drawEffects();
+        drawGameUi();
+
+        if (game.state === APP_STATE.FAILED) drawDim("声音没控制住，再来");
+        if (game.state === APP_STATE.PASSED) drawDim("过关");
+      } finally {
+        ctx.restore();
+        drawFlash();
+      }
+    }
+
+    function drawBackground() {
+      ctx.fillStyle = CFG.PAPER;
+      ctx.fillRect(0, 0, CFG.W, CFG.H);
+      ctx.fillStyle = "rgba(255,255,255,0.16)";
+      ctx.fillRect(0, 0, CFG.W, 52);
+      ctx.fillStyle = "rgba(0,0,0,0.025)";
+      for (let x = 0; x < CFG.W; x += 64) {
+        ctx.fillRect(x, 0, 1, CFG.UI_TOP);
+      }
+    }
+
+    function drawHeroScene(showPrompt = true) {
+      drawPlatform({ x: 0, y: 585, w: 860, h: 55 });
+      drawPlatform({ x: 955, y: 585, w: 325, h: 55 });
+      drawStickFigure({ ...player, x: 112, y: 585, vx: 90, walkCycle: performance.now() * 0.004 });
+      drawGoalFlag({ x: 1100, y: 500, w: 30, h: 85 });
+      drawBubble(1040, 270, "啊", 54);
+      if (showPrompt) drawCenteredText("短促的「啊」", 280, 38);
+      drawUiBar({ state: "silence", mode: game.controlMode, volume: audio.volume });
+    }
+
+    function drawMicTestScene() {
+      drawBubble(640, 300, soundInfo(audio.state).syllable, 70);
+      drawVolumeBar(455, 455, 370, 30, audio.volume);
+    }
+
+    function drawLevelScene() {
+      const level = game.level;
+      drawLevelHeader(level);
+
+      for (const p of level.platforms || []) {
+        if (p.id === "fake-floor" && mechanismById("fake-floor")?.collapsed) continue;
+        drawPlatform(p);
+      }
+
+      drawInactiveMechanisms();
+
+      for (const p of getActivePlatforms()) {
+        if ((level.platforms || []).some((base) => base.id && base.id === p.id)) continue;
+        drawPlatform(p);
+        if (p.label) drawBlockLabel(p, p.label);
+      }
+
+      for (const h of getHazards()) {
+        drawHazard(h);
+      }
+
+      if (level.fakeGoal) drawGoalFlag(level.fakeGoal, true);
+      drawGoalFlag(level.goal);
+      drawStickFigure(player);
+      drawDirectionCue();
+      drawPlayerBubble();
+      drawControlCoach(level);
+    }
+
+    function drawLevelHeader(level) {
+      ctx.fillStyle = CFG.INK;
+      ctx.textBaseline = "top";
+      drawFittedText(`第 ${game.levelIndex + 1}/${LEVELS.length} 关  ${level.name}`, 26, 22, 360, 24, 18, "left");
+      drawFittedText(level.tip, CFG.W / 2, 62, 760, 40, 26, "center");
+    }
+
+    function drawControlCoach(level) {
+      const control = game.lastControl;
+      let text = level.coach || "轻声走，短促喊完再收声。";
+      if (control?.shortPulse) text = "识别到短促「啊」：起跳！";
+      else if (control?.state === "soft") text = "现在是轻声走：保持住。";
+      else if (control?.state === "sustainedLoud") text = "持续发声中：机关已启动。";
+      else if (control?.state === "soundCut") text = "声音断了：先稳住，再继续。";
+
+      ctx.save();
+      ctx.globalAlpha = game.coachTimer > 0 ? 1 : 0.72;
+      ctx.fillStyle = "rgba(22, 22, 22, 0.1)";
+      ctx.fillRect(390, 108, 500, 30);
+      ctx.fillStyle = CFG.INK;
+      ctx.font = "900 18px Microsoft YaHei, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(text, CFG.W / 2, 123);
+      ctx.restore();
+    }
+
+    function drawDirectionCue() {
+      if (player.vx < 35 || !player.grounded) return;
+      ctx.save();
+      ctx.globalAlpha = 0.45;
+      ctx.strokeStyle = CFG.INK;
+      ctx.lineWidth = 5;
+      ctx.lineCap = "round";
+      const baseX = Math.min(CFG.W - 86, player.x + 48);
+      const y = player.y - 28;
+      for (let i = 0; i < 2; i += 1) {
+        const x = baseX + i * 19;
+        ctx.beginPath();
+        ctx.moveTo(x - 7, y - 8);
+        ctx.lineTo(x + 4, y);
+        ctx.lineTo(x - 7, y + 8);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawPlatform(p) {
+      ctx.fillStyle = CFG.INK_2;
+      ctx.fillRect(p.x, p.y, p.w, p.h);
+    }
+
+    function drawInactiveMechanisms() {
+      for (const m of game.mechanisms) {
+        if (m.type === "soundBridge" && !m.active) {
+          ctx.save();
+          ctx.globalAlpha = 0.18;
+          drawPlatform(m);
+          ctx.restore();
+        }
+
+        if (m.type === "sequenceBlocks") {
+          ctx.save();
+          ctx.globalAlpha = 0.1;
+          for (let i = m.visibleCount; i < m.count; i += 1) {
+            drawPlatform({ x: m.x + i * (m.w + m.gap), y: m.y, w: m.w, h: m.h });
+          }
+          ctx.restore();
+        }
+
+        if (m.type === "balloon") {
+          ctx.save();
+          ctx.globalAlpha = 0.18;
+          ctx.strokeStyle = CFG.INK;
+          ctx.lineWidth = 4;
+          ctx.setLineDash([14, 12]);
+          ctx.strokeRect(m.x, m.minY + 78, m.w, 72);
+          ctx.setLineDash([]);
+          ctx.font = "1000 24px Microsoft YaHei, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillStyle = CFG.INK;
+          ctx.fillText("稳住", m.x + m.w / 2, m.minY + 122);
+          ctx.restore();
+        }
+
+        if (m.type === "windTunnel") {
+          ctx.save();
+          ctx.globalAlpha = m.active ? 0.38 : 0.16;
+          ctx.fillStyle = CFG.INK;
+          for (let i = 0; i < 4; i += 1) {
+            const x = m.x + 24 + i * 30;
+            const y = m.y + 32 + (i % 2) * 28;
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            ctx.lineTo(x + 38, y);
+            ctx.lineTo(x + 24, y - 12);
+            ctx.moveTo(x + 38, y);
+            ctx.lineTo(x + 24, y + 12);
+            ctx.strokeStyle = CFG.INK;
+            ctx.lineWidth = 7;
+            ctx.lineCap = "round";
+            ctx.stroke();
+          }
+          ctx.font = "1000 28px Microsoft YaHei, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(m.label || "呼", m.x + m.w / 2, m.y + m.h - 18);
+          ctx.restore();
+        }
+
+        if (m.type === "pulseLimit") {
+          ctx.save();
+          ctx.font = "1000 24px Microsoft YaHei, sans-serif";
+          ctx.textAlign = "center";
+          for (let i = 0; i < m.limit; i += 1) {
+            ctx.globalAlpha = i < m.pulseCount ? 1 : 0.2;
+            drawBubble(550 + i * 58, 138, "啊", 22);
+          }
+          ctx.restore();
+        }
+
+        if (m.type === "ceilingDrop" && m.warnTimer > 0 && !m.triggered) {
+          ctx.save();
+          ctx.globalAlpha = 0.25 + Math.sin(game.frame * 0.7) * 0.12;
+          ctx.fillStyle = CFG.INK;
+          ctx.fillRect(m.x - 8, m.y - 8, m.w + 16, m.h + 16);
+          ctx.restore();
+        }
+
+        if (m.type === "noSoundZone" || m.type === "quietAfter" || m.type === "fakeCollapse") {
+          ctx.save();
+          ctx.globalAlpha = 0.12;
+          ctx.fillStyle = CFG.INK;
+          ctx.fillRect(m.x, m.y + m.h - 12, m.w, 12);
+          ctx.restore();
+        }
+      }
+    }
+
+    function drawBlockLabel(p, label) {
+      ctx.fillStyle = CFG.WHITE;
+      ctx.font = "1000 26px Microsoft YaHei, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(label, p.x + p.w / 2, p.y + p.h / 2 + 1);
+    }
+
+    function drawHazard(h) {
+      ctx.fillStyle = CFG.INK;
+      if (h.kind === "spikes") {
+        const count = Math.max(2, Math.floor(h.w / 28));
+        const spikeW = h.w / count;
+        for (let i = 0; i < count; i += 1) {
+          const x = h.x + i * spikeW;
+          ctx.beginPath();
+          ctx.moveTo(x, h.y + h.h);
+          ctx.lineTo(x + spikeW / 2, h.y);
+          ctx.lineTo(x + spikeW, h.y + h.h);
+          ctx.closePath();
+          ctx.fill();
+        }
+      } else {
+        ctx.fillRect(h.x, h.y, h.w, h.h);
+      }
+    }
+
+    function drawGoalFlag(goal, fake = false) {
+      ctx.save();
+      ctx.globalAlpha = fake ? 0.45 : 1;
+      ctx.strokeStyle = CFG.INK;
+      ctx.fillStyle = CFG.INK;
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.moveTo(goal.x, goal.y + goal.h);
+      ctx.lineTo(goal.x, goal.y);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(goal.x + 4, goal.y + 5);
+      ctx.lineTo(goal.x + 78, goal.y + 28);
+      ctx.lineTo(goal.x + 4, goal.y + 52);
+      ctx.closePath();
+      ctx.fill();
+      if (fake) {
+        ctx.fillStyle = CFG.WHITE;
+        ctx.font = "1000 20px Microsoft YaHei, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("假", goal.x + 34, goal.y + 35);
+      }
+      ctx.restore();
+    }
+
+    function drawStickFigure(who) {
+      const x = who.x;
+      const footY = who.y;
+      const moving = Math.abs(who.vx || 0) > 5;
+      const phase = moving ? Math.sin(who.walkCycle || 0) : 0;
+      const headR = 13;
+      const headY = footY - 72;
+      const neckY = footY - 57;
+      const hipY = footY - 27;
+      const armY = footY - 47;
+
+      ctx.save();
+      ctx.strokeStyle = CFG.INK;
+      ctx.fillStyle = CFG.INK;
+      ctx.lineWidth = 8;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
+      ctx.beginPath();
+      ctx.arc(x, headY, headR, 0, Math.PI * 2);
+      ctx.fill();
+
+      line(x, neckY, x - 3, hipY);
+      line(x - 2, armY, x + 23, armY + 8 + phase * 6);
+      line(x - 2, armY, x - 24, armY - 2 - phase * 6);
+      line(x - 3, hipY, x + 18 + phase * 10, footY - 2);
+      line(x - 3, hipY, x - 19 - phase * 10, footY - 2);
+      ctx.restore();
+    }
+
+    function line(x1, y1, x2, y2) {
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+    }
+
+    function drawPlayerBubble() {
+      const controlState = game.controlMode === CONTROL_MODE.KEYBOARD
+        ? (keys.space ? (keyboard.spaceTime > 0.78 ? "sustainedLoud" : "shortLoud") : keys.right ? "soft" : "silence")
+        : audio.state;
+      const text = soundInfo(controlState).bubble;
+      if (!text) return;
+      const volume = game.controlMode === CONTROL_MODE.MIC ? Math.max(audio.effectiveVolume, audio.volume, audio.instantVolume * 0.8) : (keys.space ? 0.42 : keys.right ? 0.14 : 0);
+      drawBubble(player.x + 42, player.y - 132, text, 34 + clamp(volume / 0.55, 0, 1) * 18);
+    }
+
+    function drawBubble(x, y, text, r) {
+      ctx.save();
+      ctx.fillStyle = CFG.INK;
+      ctx.beginPath();
+      ctx.ellipse(x, y, r * 0.9, r, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(x - 8, y + r - 2);
+      ctx.lineTo(x + 6, y + r - 2);
+      ctx.lineTo(x - 1, y + r + 18);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = CFG.WHITE;
+      ctx.font = `1000 ${Math.max(22, r * 0.72)}px Microsoft YaHei, sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(text, x, y + 1);
+      ctx.restore();
+    }
+
+    function drawGameUi() {
+      const state = game.controlMode === CONTROL_MODE.MIC ? audio.state : getKeyboardDisplayState();
+      const volume = game.controlMode === CONTROL_MODE.MIC
+        ? Math.max(audio.effectiveVolume, audio.volume, audio.instantVolume * 0.8)
+        : keys.space ? 0.42 : keys.right ? 0.14 : 0;
+      drawUiBar({ state, mode: game.controlMode, volume });
+    }
+
+    function drawUiBar({ state, mode, volume }) {
+      ctx.fillStyle = CFG.INK;
+      ctx.fillRect(0, CFG.UI_TOP, CFG.W, CFG.H - CFG.UI_TOP);
+
+      const info = soundInfo(state);
+      ctx.fillStyle = CFG.WHITE;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      const modeText = mode === CONTROL_MODE.MIC ? "🎙" : "⌨";
+      const percent = Math.round(clamp(volume / CFG.sound.overload, 0, 1) * 100);
+      ctx.font = "1000 32px Microsoft YaHei, sans-serif";
+      ctx.fillText(`${info.label}  ${modeText}  ${info.syllable}`, CFG.W / 2, CFG.UI_TOP + 28);
+      ctx.font = "900 19px Microsoft YaHei, sans-serif";
+      ctx.fillText(`音量 ${percent}% · 轻声走 → 短啊跳 ↑ 长啊开机关`, CFG.W / 2, CFG.UI_TOP + 58);
+
+      drawMicIcon(CFG.W - 72, CFG.UI_TOP + 41);
+      drawVolumeBar(28, CFG.UI_TOP + 18, 188, 24, volume);
+    }
+
+    function drawMicIcon(x, y) {
+      ctx.save();
+      ctx.strokeStyle = CFG.WHITE;
+      ctx.lineWidth = 5;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.roundRect(x - 11, y - 27, 22, 40, 11);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(x, y - 4, 24, 0.1 * Math.PI, 0.9 * Math.PI);
+      ctx.stroke();
+      lineWhite(x, y + 20, x, y + 31);
+      lineWhite(x - 18, y + 31, x + 18, y + 31);
+      ctx.restore();
+    }
+
+    function lineWhite(x1, y1, x2, y2) {
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+    }
+
+    function drawVolumeBar(x, y, w, h, volume) {
+      ctx.save();
+      ctx.strokeStyle = CFG.WHITE;
+      ctx.lineWidth = 4;
+      ctx.strokeRect(x, y, w, h);
+      ctx.fillStyle = CFG.WHITE;
+      ctx.fillRect(x + 3, y + 3, Math.max(0, (w - 6) * clamp(volume / CFG.sound.overload, 0, 1)), h - 6);
+      ctx.strokeStyle = "rgba(247,247,241,0.65)";
+      ctx.lineWidth = 2;
+      for (const threshold of [CFG.sound.soft, CFG.sound.loud]) {
+        const markerX = x + (w * clamp(threshold / CFG.sound.overload, 0, 1));
+        ctx.beginPath();
+        ctx.moveTo(markerX, y - 4);
+        ctx.lineTo(markerX, y + h + 4);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawCenteredText(text, y, size) {
+      ctx.fillStyle = CFG.INK;
+      ctx.font = `1000 ${size}px Microsoft YaHei, sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(text, CFG.W / 2, y);
+    }
+
+    function drawFittedText(text, x, y, maxWidth, size, minSize, align = "center") {
+      let fontSize = size;
+      ctx.fillStyle = CFG.INK;
+      ctx.textAlign = align;
+      ctx.textBaseline = "top";
+      do {
+        ctx.font = `1000 ${fontSize}px Microsoft YaHei, sans-serif`;
+        if (ctx.measureText(text).width <= maxWidth || fontSize <= minSize) break;
+        fontSize -= 2;
+      } while (fontSize > minSize);
+      ctx.fillText(text, x, y);
+    }
+
+    function drawEffects() {
+      const fx = game.effects;
+
+      for (const r of fx.rings) {
+        const alpha = clamp(r.life / r.maxLife, 0, 1);
+        ctx.save();
+        ctx.globalAlpha = alpha * 0.55;
+        ctx.strokeStyle = CFG.INK;
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      for (const p of fx.particles) {
+        const alpha = clamp(p.life / p.maxLife, 0, 1);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = CFG.INK;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      if (fx.actionTimer > 0 && fx.actionText) {
+        const alpha = clamp(fx.actionTimer / 0.6, 0, 1);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = CFG.INK;
+        ctx.font = "1000 34px Microsoft YaHei, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(fx.actionText, clamp(player.x, 110, CFG.W - 110), Math.max(110, player.y - 122 - (1 - alpha) * 28));
+        ctx.restore();
+      }
+    }
+
+    function drawFlash() {
+      if (game.effects.flash <= 0) return;
+      ctx.save();
+      ctx.globalAlpha = clamp(game.effects.flash, 0, 0.28);
+      ctx.fillStyle = CFG.INK;
+      ctx.fillRect(0, 0, CFG.W, CFG.H);
+      ctx.restore();
+    }
+
+    function drawDim(text) {
+      ctx.save();
+      ctx.fillStyle = "rgba(22, 22, 22, 0.16)";
+      ctx.fillRect(0, 0, CFG.W, CFG.H);
+      ctx.fillStyle = CFG.INK;
+      ctx.font = "1000 58px Microsoft YaHei, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(text, CFG.W / 2, 330);
+      ctx.restore();
+    }
+
+    function getKeyboardDisplayState() {
+      if (keys.space && keyboard.spaceTime > 0.78) return "sustainedLoud";
+      if (keys.space) return "shortLoud";
+      if (keys.right && keyboard.rightTime > 0.7) return "lowSustain";
+      if (keys.right) return "soft";
+      return "silence";
+    }
+
+    /* =========================================================
+       14. 游戏循环
+       ========================================================= */
+    function tick(ts) {
+      try {
+        const dt = Math.min(0.033, Math.max(0.001, (ts - (game.lastTs || ts)) / 1000));
+        game.lastTs = ts;
+        game.frame += 1;
+
+        updateAudioAnalysis(dt);
+        updateEffects(dt);
+        if (game.state === APP_STATE.MIC_TEST) updateMicTestDom();
+
+        if (game.toastTimer > 0) {
+          game.toastTimer -= dt;
+          if (game.toastTimer <= 0) toast.style.display = "none";
+        }
+
+        if (game.state === APP_STATE.PLAYING) {
+          const control = getControlSnapshot(dt);
+          game.lastControl = control;
+          game.coachTimer = Math.max(0, game.coachTimer - dt);
+          updateMechanisms(control, dt);
+          updatePlayerIntent(control, dt);
+          applyPhysics(dt);
+          checkHazards();
+          checkGoal();
+        }
+
+        if (game.state === APP_STATE.PASSED) {
+          game.passTimer -= dt;
+          if (game.passTimer <= 0) nextLevel();
+        }
+
+        draw();
+      } catch (err) {
+        if (!game.loopErrorShown) {
+          game.loopErrorShown = true;
+          showToast("游戏遇到问题，已暂停。");
+        }
+        if (game.state === APP_STATE.PLAYING) {
+          setState(APP_STATE.PAUSED);
+          resetAudioReadings();
+        }
+      } finally {
+        requestAnimationFrame(tick);
+      }
+    }
+
+    requestAnimationFrame(tick);
+
+    /* =========================================================
+       15. 页面按钮事件
+       ========================================================= */
+    async function openMicTest() {
+      const requestId = nextRequestId();
+      game.controlMode = CONTROL_MODE.MIC;
+      const ok = await initMic();
+      if (!isCurrentRequest(requestId)) return;
+      if (!ok) {
+        setState(APP_STATE.MIC_ERROR);
+        return;
+      }
+      setState(APP_STATE.MIC_TEST);
+    }
+
+    async function startGame(mode) {
+      const requestId = nextRequestId();
+      game.controlMode = mode;
+      if (mode === CONTROL_MODE.MIC) {
+        const ok = await initMic();
+        if (!isCurrentRequest(requestId)) return;
+        if (!ok) {
+          setState(APP_STATE.MIC_ERROR);
+          return;
+        }
+      } else if (game.controlMode === CONTROL_MODE.KEYBOARD) {
+        stopMic();
+      }
+      if (!isCurrentRequest(requestId)) return;
+
+      loadLevel(0);
+      game.failReason = "";
+      setState(APP_STATE.PLAYING);
+    }
+
+    async function restartLevel() {
+      if (!game.level) return;
+      const requestId = nextRequestId();
+      if (game.controlMode === CONTROL_MODE.MIC && !audio.ok) {
+        const ok = await initMic();
+        if (!isCurrentRequest(requestId)) return;
+        if (!ok) {
+          setState(APP_STATE.MIC_ERROR);
+          return;
+        }
+      } else if (game.controlMode === CONTROL_MODE.KEYBOARD) {
+        stopMic();
+      }
+      loadLevel(game.levelIndex);
+      game.failReason = "";
+      setState(APP_STATE.PLAYING);
+    }
+
+    async function resumeGame() {
+      if (!game.level) return;
+      const requestId = nextRequestId();
+      if (game.controlMode === CONTROL_MODE.MIC && !audio.ok) {
+        const ok = await initMic();
+        if (!isCurrentRequest(requestId)) return;
+        if (!ok) {
+          setState(APP_STATE.MIC_ERROR);
+          return;
+        }
+      }
+      setState(APP_STATE.PLAYING);
+    }
+
+    function togglePauseMenu() {
+      if (!game.level) return;
+      if (game.state === APP_STATE.PLAYING) {
+        setState(APP_STATE.PAUSED);
+        resetAudioReadings();
+      } else if (game.state === APP_STATE.PAUSED) {
+        resumeGame();
+      }
+    }
+
+    async function selectLevel(index) {
+      const requestId = nextRequestId();
+      if (game.controlMode === CONTROL_MODE.MIC && !audio.ok) {
+        const ok = await initMic();
+        if (!isCurrentRequest(requestId)) return;
+        if (!ok) {
+          setState(APP_STATE.MIC_ERROR);
+          return;
+        }
+      }
+      loadLevel(index);
+      game.failReason = "";
+      game.passTimer = 0;
+      setState(APP_STATE.PLAYING);
+    }
+
+    function nextLevel() {
+      if (!game.level) return;
+      if (game.levelIndex + 1 >= LEVELS.length) {
+        nextRequestId();
+        stopMic();
+        setState(APP_STATE.FINISHED);
+        return;
+      }
+      loadLevel(game.levelIndex + 1);
+      setState(APP_STATE.PLAYING);
+    }
+
+    function goHome() {
+      nextRequestId();
+      stopMic();
+      resetInput();
+      game.level = null;
+      game.mechanisms = [];
+      game.passTimer = 0;
+      game.failReason = "";
+      setState(APP_STATE.HOME);
+    }
+
+    async function toggleControlMode() {
+      const requestId = nextRequestId();
+      if (game.controlMode === CONTROL_MODE.MIC) {
+        stopMic();
+        game.controlMode = CONTROL_MODE.KEYBOARD;
+        showToast("已切到键盘模式：右方向键走，空格跳。");
+      } else {
+        const ok = await initMic();
+        if (!isCurrentRequest(requestId)) return;
+        if (!ok) {
+          setState(APP_STATE.MIC_ERROR);
+          return;
+        }
+        game.controlMode = CONTROL_MODE.MIC;
+        showToast("已切到麦克风模式。");
+      }
+      updateMobileControls();
+    }
+
+    document.getElementById("restartBtn").addEventListener("click", restartLevel);
+    menuButton.addEventListener("click", togglePauseMenu);
+    window.addEventListener("resize", updateMobileControls);
+    window.addEventListener("pagehide", stopMic);
+
+    if (globalThis.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.roundRect) {
+      CanvasRenderingContext2D.prototype.roundRect = function roundRect(x, y, w, h, r) {
+        const radius = Math.min(r, w / 2, h / 2);
+        this.beginPath();
+        this.moveTo(x + radius, y);
+        this.arcTo(x + w, y, x + w, y + h, radius);
+        this.arcTo(x + w, y + h, x, y + h, radius);
+        this.arcTo(x, y + h, x, y, radius);
+        this.arcTo(x, y, x + w, y, radius);
+        this.closePath();
+        return this;
+      };
+    }
+
+    // 初始加载留一瞬间，避免页面闪白。
+    setTimeout(() => setState(APP_STATE.HOME), 220);
+  </script>
+</body>
+</html>
